@@ -504,7 +504,7 @@ function ask(t,fn){
 }
 function note(m){const n=$('#note');n.textContent=m||'';n.hidden=!m}
 function noteTemp(m,ms){note(m);setTimeout(()=>{const n=$('#note');if(n.textContent===m)note('')},ms||5000)}
-async function run(fn){try{note('');await fn()}catch(e){note('Operazione non riuscita. Per scrivere serve essere il proprietario o un collaboratore invitato. ('+((e&&(e.code||e.message))||e)+')')}}
+async function run(fn){try{note('');await fn()}catch(e){note('Operazione non riuscita: riprova tra un attimo. ('+((e&&(e.code||e.message))||e)+')')}}
 let prof=null,pAv='';
 const cardLabel=it=>String((it&&(it.card||it.text))||'').split('\n')[0].slice(0,40);
 const reqIt=k=>{const p=String(k).split('|'),d=(st.reqAll||[]).find(x=>x.id===p[0]);return {d,it:d&&(d.items||[]).find(x=>x.id===p[1])}};
@@ -1058,10 +1058,10 @@ $('#games').addEventListener('submit',e=>{
   $('#gSel').innerHTML='<option value="tutte">Tutti i giochi</option>'+opts(G);
   $('#fGame').innerHTML=opts(G);$('#fStatus').innerHTML=opts(S);$('#fType').innerHTML=opts(TL);document.querySelectorAll('select[data-games]').forEach(x=>{x.innerHTML=opts(G)});
   try{$('#who').value=$('#gWho').value=localStorage.getItem('who')||''}catch(e){}
-  if(!window.claude){note('Apri la pagina da claude.ai per vedere le carte.');return}
+  if(!window.claude){note('Non riesco a collegarmi: ricarica la pagina.');return}
   const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
   assets=await claude.use('assets');
-  if(!d){note('Accedi a claude.ai per vedere le carte.');return}
+  if(!d){note('Accedi per vedere le carte.');return}
   db=d;
   try{admin=u?await u.isOwner():false}catch(e){admin=false}
   try{myId=u?await u.id():''}catch(e){myId=''}
@@ -1504,9 +1504,9 @@ window.admGo=go;
 
 /* ===== Copia invito ===== */
 (function(){
-const LINK='https://claude.ai/artifact/HtGEwdqGyjHvUmveY2y9Zz';
+const LINK='https://rivenditoregiappone-ops.github.io/sito/';
 function msg(){
-  return 'Ciao! Per gestire meglio le richieste e gli ordini di carte usiamo questo link, dove puoi:\n\n- vedere tutte le carte disponibili\n- prenotare le preorder prima di ogni spedizione dal Giappone\n- partecipare ad aste, sfide e giochi\n- inviare richieste di carte specifiche\n- ricevere le notifiche sui tuoi ordini\n\nLink: '+LINK+'\n\nPer accedere serve un account Claude, ed è gratis. Mandami in privato l’email del tuo account Claude e ti aggiungo io. Consigliamo di usare l’app di Claude.\n\nGrazie!'}
+  return 'Ciao! Per gestire meglio le richieste e gli ordini di carte usiamo questo link, dove puoi:\n\n- vedere tutte le carte disponibili\n- prenotare le preorder prima di ogni spedizione dal Giappone\n- partecipare ad aste, sfide e giochi\n- inviare richieste di carte specifiche\n- ricevere le notifiche sui tuoi ordini\n\nLink: '+LINK+'\n\nPer entrare tocca «Registrati», scegli un nome, inserisci la tua email e una password: è gratis e ci metti un minuto. Poi puoi aggiungere il link alla schermata home del telefono, così lo apri come un’app.\n\nGrazie!'}
 function build(){
   const h=document.getElementById('admP3');if(!h||document.getElementById('invAdm'))return !!h;
   const b=document.createElement('div');b.id='invAdm';
