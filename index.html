@@ -1755,6 +1755,35 @@ main>section:not(#admin) #gDlg .pan{border:0!important;box-shadow:none!important
 #poDlg *,#gDlg *{min-width:0}
 }
 `;document.head.appendChild(t)})();
+
+
+/* ===== Importazione dati dal vecchio sito (solo gestore) ===== */
+(function(){
+function build(){
+  const h=document.getElementById('admP3');if(!h||document.getElementById('impAdm'))return !!h;
+  const b=document.createElement('div');b.id='impAdm';
+  b.innerHTML='<h2>Importa i dati dal vecchio sito</h2><p class="sub">Scegli il file «dati-sito.json» preparato dal vecchio sito, oppure incolla qui sotto il testo. Le carte con lo stesso codice vengono sovrascritte.</p><p><input type="file" id="impFile" accept=".json,application/json"></p><textarea id="impTxt" rows="3" placeholder="Oppure incolla qui il testo" style="width:100%;max-width:420px;box-sizing:border-box"></textarea><p><button type="button" id="impGo">Importa</button></p><p id="impSt" class="sub"></p>';
+  h.appendChild(b);return true}
+const iv=setInterval(()=>{if(admin&&build())clearInterval(iv)},800);
+const say=t=>{const e=document.getElementById('impSt');if(e)e.textContent=t};
+document.addEventListener('click',async e=>{
+  if(e.target.id!=='impGo'||!admin||!db)return;
+  const btn=e.target;btn.disabled=true;
+  try{
+    let txt=document.getElementById('impTxt').value.trim();
+    const f=document.getElementById('impFile').files[0];
+    if(!txt&&f)txt=await f.text();
+    if(!txt){say('Scegli il file o incolla il testo.');btn.disabled=false;return}
+    const j=JSON.parse(txt),data=j.data||j;let ops=[];
+    for(const c of Object.keys(data))for(const d of data[c]||[])if(d&&d.id)ops.push([c,d.id,d.data||{}]);
+    if(!ops.length){say('Nel file non ci sono dati.');btn.disabled=false;return}
+    if(!confirm('Importo '+ops.length+' documenti. Continuo?')){btn.disabled=false;return}
+    let done=0;
+    for(let i=0;i<ops.length;i+=400){const bt=db.batch();ops.slice(i,i+400).forEach(([c,id,dt])=>bt.set(db.doc(c+'/'+id),dt));await bt.commit();done=Math.min(ops.length,i+400);say('Importati '+done+' di '+ops.length+'…')}
+    say('Fatto: '+ops.length+' documenti importati. Ricarica la pagina.');
+  }catch(x){say('Errore: '+(x&&x.message||x))}
+  btn.disabled=false});
+})();
 </script>
 </body>
 </html>

@@ -8,5 +8,5 @@ window.FIREBASE_CONFIG = {
   appId: "1:271346480271:web:4edf50f3d9d02cdc19acfa"
 };
 /* Per le foto nuove (Cloudinary, caricamento senza chiave segreta): da compilare */
-window.CLOUDINARY_CONFIG = { cloudName: "", uploadPreset: "" };
+window.CLOUDINARY_CONFIG = { cloudName: "ojd8nnat", uploadPreset: "carte2026" };
 window.SITE_NAME = "Rivenditore Giappone";
