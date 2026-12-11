@@ -1762,25 +1762,31 @@ main>section:not(#admin) #gDlg .pan{border:0!important;box-shadow:none!important
 function build(){
   const h=document.getElementById('admP3');if(!h||document.getElementById('impAdm'))return !!h;
   const b=document.createElement('div');b.id='impAdm';
-  b.innerHTML='<h2>Importa i dati dal vecchio sito</h2><p class="sub">Scegli il file «dati-sito.json» preparato dal vecchio sito, oppure incolla qui sotto il testo. Le carte con lo stesso codice vengono sovrascritte.</p><p><input type="file" id="impFile" accept=".json,application/json"></p><textarea id="impTxt" rows="3" placeholder="Oppure incolla qui il testo" style="width:100%;max-width:420px;box-sizing:border-box"></textarea><p><button type="button" id="impGo">Importa</button></p><p id="impSt" class="sub"></p>';
+  b.innerHTML='<h2>Importa i dati dal vecchio sito</h2><p class="sub">Scegli TUTTI i file scaricati dal vecchio sito: «dati-sito.json» e i file «foto-1.json», «foto-2.json»… (selezionali insieme). Le foto vengono caricate su Cloudinary e i dati salvati. Tieni la pagina aperta.</p><p><input type="file" id="impFile" accept=".json,application/json" multiple></p><p><button type="button" id="impGo">Importa</button></p><p id="impSt" class="sub"></p>';
   h.appendChild(b);return true}
 const iv=setInterval(()=>{if(admin&&build())clearInterval(iv)},800);
 const say=t=>{const e=document.getElementById('impSt');if(e)e.textContent=t};
+function walk(o,f){if(typeof o==='string')return f(o);if(Array.isArray(o))return o.map(x=>walk(x,f));if(o&&typeof o==='object'){const r={};for(const k in o)r[k]=walk(o[k],f);return r}return o}
 document.addEventListener('click',async e=>{
   if(e.target.id!=='impGo'||!admin||!db)return;
   const btn=e.target;btn.disabled=true;
   try{
-    let txt=document.getElementById('impTxt').value.trim();
-    const f=document.getElementById('impFile').files[0];
-    if(!txt&&f)txt=await f.text();
-    if(!txt){say('Scegli il file o incolla il testo.');btn.disabled=false;return}
-    const j=JSON.parse(txt),data=j.data||j;let ops=[];
-    for(const c of Object.keys(data))for(const d of data[c]||[])if(d&&d.id)ops.push([c,d.id,d.data||{}]);
-    if(!ops.length){say('Nel file non ci sono dati.');btn.disabled=false;return}
-    if(!confirm('Importo '+ops.length+' documenti. Continuo?')){btn.disabled=false;return}
-    let done=0;
-    for(let i=0;i<ops.length;i+=400){const bt=db.batch();ops.slice(i,i+400).forEach(([c,id,dt])=>bt.set(db.doc(c+'/'+id),dt));await bt.commit();done=Math.min(ops.length,i+400);say('Importati '+done+' di '+ops.length+'…')}
-    say('Fatto: '+ops.length+' documenti importati. Ricarica la pagina.');
+    const files=[...document.getElementById('impFile').files];
+    if(!files.length){say('Scegli i file.');btn.disabled=false;return}
+    let data=null;const photos={};
+    for(const f of files){say('Leggo '+f.name+'…');const j=JSON.parse(await f.text());if(j.data)data=j.data;if(j.photos)Object.assign(photos,j.photos)}
+    if(!data){say('Manca il file «dati-sito.json».');btn.disabled=false;return}
+    const C=window.CLOUDINARY_CONFIG||(typeof CLOUDINARY_CONFIG!=='undefined'?CLOUDINARY_CONFIG:null);
+    const keys=Object.keys(photos),map={};let fail=0;
+    for(let i=0;i<keys.length;i++){say('Carico le foto: '+(i+1)+' di '+keys.length+(fail?' ('+fail+' non riuscite)':'')+'…');
+      try{const bl=await (await fetch(photos[keys[i]])).blob();const fd=new FormData();fd.append('file',bl);fd.append('upload_preset',C.uploadPreset);
+        const up=await fetch('https://api.cloudinary.com/v1_1/'+C.cloudName+'/image/upload',{method:'POST',body:fd});const r=await up.json();
+        if(!up.ok||!r.secure_url)throw new Error((r.error&&r.error.message)||'caricamento');map[keys[i]]=r.secure_url}
+      catch(x){fail++;if(i===0){say('La prima foto non è partita: '+String(x&&x.message||x));btn.disabled=false;return}}}
+    const ops=[];for(const c of Object.keys(data))for(const d of data[c]||[])if(d&&d.id)ops.push([c,d.id,walk(d.data||{},s=>map[s]||s)]);
+    if(!confirm('Foto caricate: '+(keys.length-fail)+' di '+keys.length+'. Salvo '+ops.length+' documenti. Continuo?')){btn.disabled=false;return}
+    for(let i=0;i<ops.length;i+=400){const bt=db.batch();ops.slice(i,i+400).forEach(([c,id,dt])=>bt.set(db.doc(c+'/'+id),dt));await bt.commit();say('Salvati '+Math.min(ops.length,i+400)+' di '+ops.length+'…')}
+    say('Fatto: '+ops.length+' documenti importati, '+(keys.length-fail)+' foto. Ricarica la pagina.');
   }catch(x){say('Errore: '+(x&&x.message||x))}
   btn.disabled=false});
 })();
