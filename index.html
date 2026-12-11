@@ -1790,6 +1790,54 @@ document.addEventListener('click',async e=>{
   }catch(x){say('Errore: '+(x&&x.message||x))}
   btn.disabled=false});
 })();
+
+/* ===== Community WhatsApp ===== */
+(function(){
+const t=document.createElement('style');t.textContent=`
+#waBox{border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin:0 0 16px;background:var(--cd,transparent)}
+#waBox h2{margin:0 0 4px;font-size:1.05rem}
+#waBox p{margin:0 0 10px;color:var(--mu);font-size:.9rem}
+#waBox .waL{display:flex;flex-wrap:wrap;gap:8px}
+#waBox a{display:inline-block;background:#25d366;color:#08331a;font-weight:800;text-decoration:none;border-radius:10px;padding:9px 14px}
+#waAdm input{max-width:420px;width:100%;box-sizing:border-box;margin:2px 0 8px}`;document.head.appendChild(t);
+let links=[],subscribed=false;
+const safe=u=>/^https:\/\/[^\s"'<>]+$/.test(String(u||''));
+function renderBox(){
+  const sh=document.getElementById('shop');if(!sh)return;
+  let b=document.getElementById('waBox');
+  const ok=links.filter(x=>x&&safe(x.u));
+  if(!ok.length){if(b)b.hidden=true;return}
+  if(!b){b=document.createElement('div');b.id='waBox';sh.insertBefore(b,sh.firstChild)}
+  b.hidden=false;b.innerHTML='';
+  const h=document.createElement('h2');h.textContent='Entra nella community WhatsApp';
+  const p=document.createElement('p');p.textContent='Novità, spedizioni dal Giappone e carte in arrivo.';
+  const d=document.createElement('div');d.className='waL';
+  ok.forEach(x=>{const a=document.createElement('a');a.href=x.u;a.target='_blank';a.rel='noopener noreferrer';a.textContent=(x.l||'Entra nel gruppo').slice(0,40);d.appendChild(a)});
+  b.append(h,p,d)}
+function buildAdm(){
+  const h=document.getElementById('admP3');if(!h)return false;
+  let b=document.getElementById('waAdm');
+  if(!b){b=document.createElement('div');b.id='waAdm';
+    let rows='';for(let i=0;i<3;i++)rows+='<input type="text" data-wl="'+i+'" placeholder="Nome del gruppo (es. Community Italia)" maxlength="40"><input type="url" data-wu="'+i+'" placeholder="Link, es. https://chat.whatsapp.com/…">';
+    b.innerHTML='<h2>Community WhatsApp</h2><p class="sub">I link che i clienti vedono in cima alla Vetrina. Lascia vuoti quelli che non servono.</p>'+rows+'<p><button type="button" id="waSave">Salva i link</button></p><p id="waSt" class="sub"></p>';
+    h.insertBefore(b,h.firstChild);fill()}
+  return true}
+function fill(){const b=document.getElementById('waAdm');if(!b||b.contains(document.activeElement))return;
+  for(let i=0;i<3;i++){const x=links[i]||{};b.querySelector('[data-wl="'+i+'"]').value=x.l||'';b.querySelector('[data-wu="'+i+'"]').value=x.u||''}}
+const iv=setInterval(()=>{
+  if(typeof db==='undefined'||!db)return;
+  if(!subscribed){subscribed=true;db.doc('site/wa').onSnapshot(s=>{links=(s.exists&&Array.isArray(s.data().links))?s.data().links:[];renderBox();fill()},()=>{})}
+  if(typeof admin!=='undefined'&&admin)buildAdm()},800);
+document.addEventListener('click',async e=>{
+  if(e.target.id!=='waSave')return;
+  const b=document.getElementById('waAdm'),st=document.getElementById('waSt');
+  const out=[];let bad=false;
+  for(let i=0;i<3;i++){const l=b.querySelector('[data-wl="'+i+'"]').value.trim(),u=b.querySelector('[data-wu="'+i+'"]').value.trim();
+    if(!u&&!l)continue;if(!safe(u)){bad=true;break}out.push({l:l||'Entra nel gruppo',u:u})}
+  if(bad){st.textContent='Ogni link deve iniziare con https://';return}
+  try{await db.doc('site/wa').set({links:out,at:Date.now()});st.textContent='Salvato: '+out.length+' link.'}
+  catch(x){st.textContent='Non riesco a salvare: riprova.'}});
+})();
 </script>
 </body>
 </html>
