@@ -1794,26 +1794,21 @@ document.addEventListener('click',async e=>{
 /* ===== Community WhatsApp ===== */
 (function(){
 const t=document.createElement('style');t.textContent=`
-#waBox{border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin:0 0 16px;background:var(--cd,transparent)}
-#waBox h2{margin:0 0 4px;font-size:1.05rem}
-#waBox p{margin:0 0 10px;color:var(--mu);font-size:.9rem}
-#waBox .waL{display:flex;flex-wrap:wrap;gap:8px}
-#waBox a{display:inline-block;background:#25d366;color:#08331a;font-weight:800;text-decoration:none;border-radius:10px;padding:9px 14px}
+.waI{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#25d366;box-shadow:0 1px 4px rgba(0,0,0,.25);text-decoration:none;flex:none}
+.waI:hover{filter:brightness(1.08)}
 #waAdm input{max-width:420px;width:100%;box-sizing:border-box;margin:2px 0 8px}`;document.head.appendChild(t);
 let links=[],subscribed=false;
 const safe=u=>/^https:\/\/[^\s"'<>]+$/.test(String(u||''));
 function renderBox(){
-  const sh=document.getElementById('shop');if(!sh)return;
-  let b=document.getElementById('waBox');
+  const old=document.getElementById('waBox');if(old)old.remove();
+  const top=document.querySelector('.topr');if(!top)return;
+  top.querySelectorAll('a.waI').forEach(x=>x.remove());
   const ok=links.filter(x=>x&&safe(x.u));
-  if(!ok.length){if(b)b.hidden=true;return}
-  if(!b){b=document.createElement('div');b.id='waBox';sh.insertBefore(b,sh.firstChild)}
-  b.hidden=false;b.innerHTML='';
-  const h=document.createElement('h2');h.textContent='Entra nella community WhatsApp';
-  const p=document.createElement('p');p.textContent='Novità, spedizioni dal Giappone e carte in arrivo.';
-  const d=document.createElement('div');d.className='waL';
-  ok.forEach(x=>{const a=document.createElement('a');a.href=x.u;a.target='_blank';a.rel='noopener noreferrer';a.textContent=(x.l||'Entra nel gruppo').slice(0,40);d.appendChild(a)});
-  b.append(h,p,d)}
+  const ref=top.firstChild;
+  ok.forEach(x=>{const a=document.createElement('a');a.className='waI';a.href=x.u;a.target='_blank';a.rel='noopener noreferrer';
+    const nm=(x.l||'Community WhatsApp').slice(0,40);a.title=nm;a.setAttribute('aria-label',nm);
+    a.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1.2-1.6-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2L9 8.5z" fill="#fff"/></svg>';
+    top.insertBefore(a,ref)})}
 function buildAdm(){
   const h=document.getElementById('admP3');if(!h)return false;
   let b=document.getElementById('waAdm');
