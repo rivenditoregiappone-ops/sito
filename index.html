@@ -1843,6 +1843,20 @@ document.addEventListener('click',async e=>{
   try{await db.doc('site/wa').set({links:out,at:Date.now()});st.textContent='Salvato: '+out.length+' link.'}
   catch(x){st.textContent='Non riesco a salvare: riprova.'}});
 })();
+
+/* ===== Esci (nel profilo) ===== */
+(function(){
+const iv=setInterval(()=>{
+  const f=document.getElementById('pForm');if(!f||!window.claude)return;
+  clearInterval(iv);
+  if(document.getElementById('exitB'))return;
+  const real=typeof window.claude.signOut==='function';
+  const b=document.createElement('button');b.type='button';b.id='exitB';b.className='btn ghost sm';b.textContent='Esci dall’account';b.style.marginTop='10px';
+  b.onclick=async()=>{
+    if(!real){const e=document.getElementById('pErr');if(e)e.textContent='Anteprima: sul sito nuovo questo pulsante ti fa uscire dall’account.';return}
+    b.disabled=true;try{await window.claude.signOut()}catch(e){}try{location.reload()}catch(e){}};
+  f.appendChild(b)},500);
+})();
 </script>
 </body>
 </html>
