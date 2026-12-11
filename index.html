@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Rivenditore Giappone">
 <title>Le mie carte</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
@@ -497,10 +500,17 @@ const st={avatars:[],likes:[],gi:0,eImgs:[],po:[],cards:[],comments:[],offers:[]
 let db=null,admin=false,assets=null,myId='';
 
 const nz=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const ARM={key:'',until:0,raf:0,mo:null};
+function akey(t){const d={};for(const k in t.dataset)if(k!=='arm'&&k!=='lbl')d[k]=t.dataset[k];return (t.id||'')+'|'+JSON.stringify(d)}
+function armMark(){ARM.raf=0;if(!ARM.key)return;
+  if(Date.now()>=ARM.until){ARM.key='';document.querySelectorAll('button[data-lbl]').forEach(b=>{if(b.textContent==='Conferma?'){b.textContent=b.dataset.lbl}delete b.dataset.lbl;delete b.dataset.arm});if(ARM.mo){ARM.mo.disconnect();ARM.mo=null}return}
+  document.querySelectorAll('button').forEach(b=>{if(b.textContent!=='Conferma?'&&akey(b)===ARM.key){b.dataset.lbl=b.textContent;b.textContent='Conferma?'}})}
 function ask(t,fn){
-  if(t.dataset.arm){delete t.dataset.arm;fn();return}
-  t.dataset.arm='1';t.dataset.lbl=t.textContent;t.textContent='Conferma?';
-  setTimeout(()=>{if(t.isConnected&&t.dataset.arm){t.textContent=t.dataset.lbl;delete t.dataset.arm}},4000);
+  const k=akey(t),now=Date.now();
+  if(ARM.key===k&&now<ARM.until){ARM.key='';delete t.dataset.arm;armMark();fn();return}
+  t.dataset.arm='1';ARM.key=k;ARM.until=now+4000;armMark();
+  if(!ARM.mo){ARM.mo=new MutationObserver(()=>{if(!ARM.raf)ARM.raf=requestAnimationFrame(armMark)});ARM.mo.observe(document.body,{childList:true,subtree:true})}
+  setTimeout(armMark,4100);
 }
 function note(m){const n=$('#note');n.textContent=m||'';n.hidden=!m}
 function noteTemp(m,ms){note(m);setTimeout(()=>{const n=$('#note');if(n.textContent===m)note('')},ms||5000)}
