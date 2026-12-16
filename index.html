@@ -559,7 +559,7 @@ function renderGrid(){
   const pp=[];
   const sdC=c=>c.sold||c.status==='venduta'||(c.qty!=null&&+c.qty<=0);
   const sib=c=>{if(!(c.sold&&sdC(c)))return false;const pid=c.par||(String(c.id).endsWith('s')?String(c.id).slice(0,-1):'');const p=pid&&st.cards.find(x=>x.id===pid);return !!p};
-  const list=st.cards.filter(c=>(st.game==='tutte'||c.game===st.game)&&c.status!=='asta'&&c.status!=='sfida'&&c.status!=='ordinata'&&c.status!=='inordine'&&!c.hidden&&!soldOld(c)&&!sib(c)&&(!c.sold||st.flt==='tutti')&&(!nz($('#vSearch').value.trim())||nz(c.name).includes(nz($('#vSearch').value.trim())))&&(st.flt==='sconti'?(+c.disc||0)>0&&c.status!=='venduta'&&!(c.qty!=null&&+c.qty<=0):st.flt==='nuovi'?(mo(c)===newestMonth()&&!c.sold&&c.status!=='venduta'):st.flt==='like'?isLiked(c.id):true));
+  const list=st.cards.filter(c=>(st.game==='tutte'||c.game===st.game)&&c.status!=='asta'&&c.status!=='sfida'&&c.status!=='ordinata'&&c.status!=='inordine'&&!c.hidden&&!(c.src==='ordine'&&sdC(c))&&!soldOld(c)&&!sib(c)&&(!c.sold||st.flt==='tutti')&&(!nz($('#vSearch').value.trim())||nz(c.name).includes(nz($('#vSearch').value.trim())))&&(st.flt==='sconti'?(+c.disc||0)>0&&c.status!=='venduta'&&!(c.qty!=null&&+c.qty<=0):st.flt==='nuovi'?(mo(c)===newestMonth()&&!c.sold&&c.status!=='venduta'):st.flt==='like'?isLiked(c.id):true));
   {const sd=c=>c.sold||c.status==='venduta'||(c.qty!=null&&+c.qty<=0);list.sort((a,b)=>sd(a)-sd(b))}
   let html=list.map(c=>{
     const g=c.game in G?c.game:'altro';
