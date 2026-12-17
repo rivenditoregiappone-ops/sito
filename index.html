@@ -559,7 +559,9 @@ function renderGrid(){
   const pp=[];
   const sdC=c=>c.sold||c.status==='venduta'||(c.qty!=null&&+c.qty<=0);
   const sib=c=>{if(!(c.sold&&sdC(c)))return false;const pid=c.par||(String(c.id).endsWith('s')?String(c.id).slice(0,-1):'');const p=pid&&st.cards.find(x=>x.id===pid);return !!p};
-  const list=st.cards.filter(c=>(st.game==='tutte'||c.game===st.game)&&c.status!=='asta'&&c.status!=='sfida'&&c.status!=='ordinata'&&c.status!=='inordine'&&!c.hidden&&!(c.src==='ordine'&&sdC(c))&&!soldOld(c)&&!sib(c)&&(!c.sold||st.flt==='tutti')&&(!nz($('#vSearch').value.trim())||nz(c.name).includes(nz($('#vSearch').value.trim())))&&(st.flt==='sconti'?(+c.disc||0)>0&&c.status!=='venduta'&&!(c.qty!=null&&+c.qty<=0):st.flt==='nuovi'?(mo(c)===newestMonth()&&!c.sold&&c.status!=='venduta'):st.flt==='like'?isLiked(c.id):true));
+  const _nowA=Date.now(),_aEnd=a=>a.status!=='open'||_nowA>=endOf(a);
+  const _cards=st.cards.map(c=>{if(c.status!=='asta')return c;const a=st.auctions.find(x=>x.cardId===c.id&&_aEnd(x));if(!a)return c;return topBid(a)?{...c,status:'venduta',sold:true}:{...c,status:'disponibile'}});
+  const list=_cards.filter(c=>(st.game==='tutte'||c.game===st.game)&&c.status!=='asta'&&c.status!=='sfida'&&c.status!=='ordinata'&&c.status!=='inordine'&&!c.hidden&&!(c.src==='ordine'&&sdC(c))&&!soldOld(c)&&!sib(c)&&(!c.sold||st.flt==='tutti')&&(!nz($('#vSearch').value.trim())||nz(c.name).includes(nz($('#vSearch').value.trim())))&&(st.flt==='sconti'?(+c.disc||0)>0&&c.status!=='venduta'&&!(c.qty!=null&&+c.qty<=0):st.flt==='nuovi'?(mo(c)===newestMonth()&&!c.sold&&c.status!=='venduta'):st.flt==='like'?isLiked(c.id):true));
   {const sd=c=>c.sold||c.status==='venduta'||(c.qty!=null&&+c.qty<=0);list.sort((a,b)=>sd(a)-sd(b))}
   let html=list.map(c=>{
     const g=c.game in G?c.game:'altro';
@@ -572,7 +574,7 @@ function renderGrid(){
   {
     const now=Date.now(),sp=[],top=[],gm=x=>(st.game==='tutte'||(x.game||'altro')===st.game)&&(!nz($('#vSearch').value.trim())||nz(x.title||x.name).includes(nz($('#vSearch').value.trim())));
     if(st.flt==='tutti'){
-    st.auctions.filter(gm).slice().sort((x,y)=>y.at-x.at).forEach(a=>{
+    st.auctions.filter(gm).filter(a=>!( _aEnd(a)&&a.cardId&&st.cards.some(x=>x.id===a.cardId) )).slice().sort((x,y)=>y.at-x.at).forEach(a=>{
       const t=topBid(a),open=a.status==='open'&&now<endOf(a);
       (open?top:sp).push(`<button class="tile" data-go="a-${esc(a.id)}" style="--g:var(--${(a.game in G)?a.game:'altro'})"><span class="art"><span class="bdg"><i class="${open?'b-as':'b-cl'}">${open?'IN ASTA':'ASTA CONCLUSA'}</i></span>${artOf(a.imageUrl,a.title)}</span><span class="nm">${esc(a.title)}</span><span class="pr">${t?'Offerta ':'Base '}${eur(t?t.amount:a.start)}</span><span class="tag">${open?'Chiude '+new Date(endOf(a)).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · tocca per offrire':'Asta conclusa'}</span></button>`);
     });
