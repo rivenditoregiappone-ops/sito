@@ -1037,12 +1037,13 @@ $('#regAdd').onsubmit=e=>{e.preventDefault();const f=e.target,d=new FormData(f),
     if(assets)for(const fl of d.getAll('photo')){if(fl&&fl.size){try{imgs.push((await upl(fl)).url)}catch(x){bad++}}}
     const base={name,game:d.get('game')||'altro',price:+d.get('price')||0,disc:+d.get('disc')||0,imageUrl:imgs[0]||'',imgs,month,src:d.get('tipo')==='ordine'?'ordine':'acq',at:Date.now()};
     const priv={...(cost?{cost}:{}),...(buyer?{buyer}:{})};const sp=(p,o)=>Object.keys(o).length?db.doc('private/'+p).set(o):Promise.resolve();
-    if(sf){
-      if(qty>1){await db.doc('cards/'+id).set({...base,status,qty:qty-1});await sp(id,cost?{cost}:{});const sid=id+'s';await db.doc('cards/'+sid).set({...base,status:'venduta',qty:1,sold:true,par:id});await db.doc('private/'+sid).set({...priv,soldFor:sf})}
-      else{await db.doc('cards/'+id).set({...base,status:'venduta',qty:0});await db.doc('private/'+id).set({...priv,soldFor:sf})}
-    }else{await db.doc('cards/'+id).set({...base,status,qty});await sp(id,priv)}
+    {const N=qty;
+      for(let k=0;k<N;k++){
+        const cid=k===0?id:id+'_'+(k+1),isSold=!!sf&&k===0,pv=isSold?{...priv,soldFor:sf}:{...priv};
+        await db.doc('cards/'+cid).set({...base,at:base.at+k,status:isSold?'venduta':status,qty:isSold?0:1});
+        if(Object.keys(pv).length)await db.doc('private/'+cid).set(pv)}}
     f.reset();f.qty.value=1;$('#aDlg').close();
-    noteTemp(bad?'Carta «'+name+'» aggiunta al registro, ma '+bad+(bad>1?' foto non sono state caricate':' foto non è stata caricata')+'. Riprova ad aggiungerla dalla riga della carta.':'✓ «'+name+'» aggiunta al registro ('+mlabel(month)+').',7000)
+    noteTemp(bad?'Carta «'+name+'» aggiunta al registro, ma '+bad+(bad>1?' foto non sono state caricate':' foto non è stata caricata')+'. Riprova ad aggiungerla dalla riga della carta.':'✓ «'+name+'» aggiunta al registro'+(qty>1?' in '+qty+' righe separate':'')+' ('+mlabel(month)+').',7000)
   }catch(x){err('Non è stato possibile aggiungere la carta. '+((x&&(x.code||x.message))||x))}
   finally{btn.disabled=false;btn.textContent='Aggiungi al registro'}})()};
 $('#cardForm').onsubmit=e=>{e.preventDefault();const f=e.target,d=new FormData(f);run(async()=>{const imgs=[];if(assets)for(const fl of d.getAll('photo')){if(fl&&fl.size)imgs.push((await upl(fl)).url)}const imageUrl=imgs[0]||'';const id='c'+Date.now().toString(36);await db.doc('cards/'+id).set({name:String(d.get('name')).trim(),game:d.get('game'),price:+d.get('price')||0,status:d.get('status'),imageUrl,imgs,qty:Math.max(1,Math.floor(+d.get('qty')||1)),month:d.get('month')||ym(),at:Date.now()});if(+d.get('cost'))await db.doc('private/'+id).set({cost:+d.get('cost')});f.reset();$('#fMonth').value=st.am==='all'?ym():st.am})};
