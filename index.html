@@ -633,7 +633,7 @@ function renderAdmin(){renderPhClean();
   [[true,'Ordini su richiesta'],[false,'Acquisti per la vendita']].forEach(([o,t])=>{const g=rows.filter(c=>isOrd(c)===o);if(!g.length)return;const gh=`<tr class="rgrp"><td colspan="10"><span class="stkl">${t} (${g.length})</span></td></tr>`,sl=g.filter(isSold),sp=sl.length?`<tr class="rsep"><td colspan="10"><span class="stkl">Vendute (${sl.length})</span></td></tr>`:'';hdr[g[0].id]=gh;if(sl.length){const f=sl[0];hdr[f.id]=(f.id===g[0].id?gh:'')+sp}});
   const nSold=rows.filter(isSold).length,firstSold=nSold&&nSold<rows.length?rows.findIndex(isSold):(nSold?0:-1);
   if(rq){let stock=0,sold=0,inc=0,prof=0;rows.forEach(c=>{const p=st.priv[c.id]||{},k=+p.cost||0,s=+p.soldFor||0;if(s){sold++;inc+=s;prof+=s-k}else stock+=Math.max(c.qty==null?1:+c.qty,0)});$('#rInfo').textContent=rows.length+' risultati: '+stock+' in magazzino, '+sold+' venduti, incassato '+eur(inc)+', profitto '+eur(prof)}else $('#rInfo').textContent='';
-  $('#reg').innerHTML='<tr><th>Carta</th><th>Stato</th><th>Qtà</th><th>Acquirente</th><th>Acquisto €</th><th>Prezzo ideale €</th><th>Sconto</th><th>Venduto a €</th><th>Profitto</th><th></th></tr>'+(rq?'':`<tr class="rmon"><td colspan="10"><span class="stkl">${st.am==='all'?'Tutti i mesi':esc(mlabel(st.am))}</span></td></tr>`)+rows.map((c,ix)=>{const sd=isSold(c),sep=hdr[c.id]||'',p=st.priv[c.id]||{},s=+p.soldFor||0,pf=s?s-(+p.cost||0):null,i=(f,v,t)=>`<td><input data-f="${f}" data-id="${esc(c.id)}" type="${t||'number'}" step="${f==='qty'?1:0.5}" ${f==='qty'?'min="0" ':''}value="${esc(v==null?'':v)}" aria-label="${f} di ${esc(c.name)}"></td>`;return sep+`<tr data-rid="${esc(c.id)}" class="${sd?'rsold':'r-'+esc(c.status)}${c.hidden&&!sd?' rhid':''}"><td><span class="grip" data-grip="${esc(c.id)}" title="Trascina per cambiare l'ordine in vetrina" aria-label="Trascina per cambiare l'ordine in vetrina">⠿</span><button type="button" class="btn ghost sm" data-edit="${esc(c.id)}" title="Modifica">${esc(c.name)} ✎</button>${c.hidden&&!sd?' <small>nascosta</small>':''}${isOrd(c)&&+p.dep>0?'<br><small>Acconto richiesto '+eur(p.dep)+'</small>':''}</td><td><select data-st="${esc(c.id)}" aria-label="Stato di ${esc(c.name)}">${opts(S).replace('value="'+c.status+'"','value="'+c.status+'" selected')}</select></td>${i('qty',c.qty==null?1:c.qty)}${i('buyer',p.buyer,'text')}${i('cost',p.cost)}${i('price',c.price)}<td><select data-disc="${esc(c.id)}" aria-label="Sconto di ${esc(c.name)}">${[0,5,10,15,20,25,30,40,50,60,70].map(x=>`<option value="${x}"${(+c.disc||0)===x?' selected':''}>${x?x+'%':'Nessuno'}</option>`).join('')}</select></td>${i('soldFor',p.soldFor)}<td class="${pf==null?'':pf>=0?'pos':'neg'}">${pf==null?'–':eur(pf)}</td><td><button class="btn ghost sm" data-src="${isOrd(c)?'acq':'ordine'}" data-sid="${esc(c.id)}" title="Sposta tra Ordini e Acquisti">${isOrd(c)?'→ Acquisti':'→ Ordini'}</button>${isOrd(c)&&!sd&&c.status!=='asta'&&c.status!=='sfida'?` <button class="btn ghost sm" data-annul="${esc(c.id)}" title="Il cliente ha annullato: la carta diventa un acquisto per la vendita e va in vetrina">Ordine annullato</button>`:''} ${(c.status==='inordine'||c.status==='ordinata')?`<button class="btn sm" data-pub="${esc(c.id)}">Aggiungi a vetrina</button> `:''}${sd?`<button class="btn sm" data-unsell="${esc(c.id)}">Annulla vendita</button> `:''}${(!sd&&c.status!=='inordine'&&c.status!=='ordinata'&&c.status!=='asta'&&c.status!=='sfida')?`<button class="btn ghost sm" data-hide="${esc(c.id)}">${c.hidden?'Mostra':'Nascondi'}</button> `:''}<button class="btn ghost sm" data-del="cards/${esc(c.id)}">Elimina</button></td></tr>`}).join('')+(rows.length?'':'<tr><td colspan="10">Nessuna carta trovata.</td></tr>');
+  $('#reg').innerHTML='<tr><th>Carta</th><th>Stato</th><th>Qtà</th><th>Acquirente</th><th>Acquisto €</th><th>Prezzo ideale €</th><th>Sconto</th><th>Venduto a €</th><th>Profitto</th><th></th></tr>'+(rq?'':`<tr class="rmon"><td colspan="10"><span class="stkl">${st.am==='all'?'Tutti i mesi':esc(mlabel(st.am))}</span></td></tr>`)+rows.map((c,ix)=>{const sd=isSold(c),sep=hdr[c.id]||'',p=st.priv[c.id]||{},s=+p.soldFor||0,pf=s?s-(+p.cost||0):null,i=(f,v,t)=>`<td><input data-f="${f}" data-id="${esc(c.id)}" type="${t||'number'}" step="${f==='qty'?1:0.5}" ${f==='qty'?'min="0" ':''}value="${esc(v==null?'':v)}" aria-label="${f} di ${esc(c.name)}"></td>`;return sep+`<tr data-rid="${esc(c.id)}" class="${sd?'rsold':'r-'+esc(c.status)}${c.hidden&&!sd?' rhid':''}"><td><span class="grip" data-grip="${esc(c.id)}" title="Trascina per cambiare l'ordine in vetrina" aria-label="Trascina per cambiare l'ordine in vetrina">⠿</span><button type="button" class="btn ghost sm" data-edit="${esc(c.id)}" title="Modifica">${esc(c.name)} ✎</button>${c.hidden&&!sd?' <small>nascosta</small>':''}${isOrd(c)&&+p.dep>0?'<br><small>Acconto richiesto '+eur(p.dep)+'</small>':''}<small class="msum">${[S[c.status]||(c.status==='ordinata'?'Ordinata':''),c.qty!=null&&+c.qty!==1?'Qtà '+(+c.qty):'',p.buyer?'Acquirente '+esc(p.buyer):'',+p.cost?'Acquisto '+eur(+p.cost):'',+c.price?'Prezzo '+eur(+c.price)+(+c.disc?' (-'+(+c.disc)+'%)':''):'',s?'Venduto '+eur(s):'',pf!=null?'Profitto '+eur(pf):''].filter(Boolean).join(' · ')}</small></td><td><select data-st="${esc(c.id)}" aria-label="Stato di ${esc(c.name)}">${opts(S).replace('value="'+c.status+'"','value="'+c.status+'" selected')}</select></td>${i('qty',c.qty==null?1:c.qty)}${i('buyer',p.buyer,'text')}${i('cost',p.cost)}${i('price',c.price)}<td><select data-disc="${esc(c.id)}" aria-label="Sconto di ${esc(c.name)}">${[0,5,10,15,20,25,30,40,50,60,70].map(x=>`<option value="${x}"${(+c.disc||0)===x?' selected':''}>${x?x+'%':'Nessuno'}</option>`).join('')}</select></td>${i('soldFor',p.soldFor)}<td class="${pf==null?'':pf>=0?'pos':'neg'}">${pf==null?'–':eur(pf)}</td><td><button class="btn ghost sm" data-src="${isOrd(c)?'acq':'ordine'}" data-sid="${esc(c.id)}" title="Sposta tra Ordini e Acquisti">${isOrd(c)?'→ Acquisti':'→ Ordini'}</button>${isOrd(c)&&!sd&&c.status!=='asta'&&c.status!=='sfida'?` <button class="btn ghost sm" data-annul="${esc(c.id)}" title="Il cliente ha annullato: la carta diventa un acquisto per la vendita e va in vetrina">Ordine annullato</button>`:''} ${(c.status==='inordine'||c.status==='ordinata')?`<button class="btn sm" data-pub="${esc(c.id)}">Aggiungi a vetrina</button> `:''}${sd?`<button class="btn sm" data-unsell="${esc(c.id)}">Annulla vendita</button> `:''}${(!sd&&c.status!=='inordine'&&c.status!=='ordinata'&&c.status!=='asta'&&c.status!=='sfida')?`<button class="btn ghost sm" data-hide="${esc(c.id)}">${c.hidden?'Mostra':'Nascondi'}</button> `:''}<button class="btn ghost sm" data-del="cards/${esc(c.id)}">Elimina</button></td></tr>`}).join('')+(rows.length?'':'<tr><td colspan="10">Nessuna carta trovata.</td></tr>');
 }
 function renderPO(){
   if(!admin)return;
@@ -1857,6 +1857,39 @@ const iv=setInterval(()=>{
     b.disabled=true;try{await window.claude.signOut()}catch(e){}try{location.reload()}catch(e){}};
   f.appendChild(b)},500);
 })();
+
+/* ===== Registro carte: vista compatta a schede (telefono e PC) ===== */
+(function(){const t=document.createElement('style');t.textContent=`
+.msum{display:none}
+.tw:has(#reg){overflow:visible}
+#reg,#reg tbody{display:block;width:100%;border:0;background:none}
+#reg tr:has(>th){display:none}
+#reg tr.rgrp,#reg tr.rsep,#reg tr.rmon{display:block}
+#reg tr.rgrp>td,#reg tr.rsep>td,#reg tr.rmon>td{display:block;border:0;padding:10px 2px 6px;position:static!important;min-width:0!important;max-width:none!important;background:none!important;box-shadow:none!important;white-space:normal}
+#reg tr[data-rid]{display:block;background:var(--sf);border:1px solid var(--ln);border-left:7px solid #8a93a6;border-radius:14px;padding:10px 12px;margin:0 0 10px}
+#reg tr[data-rid].r-disponibile{border-left-color:#16794a}
+#reg tr[data-rid].r-inordine{border-left-color:#d69200}
+#reg tr[data-rid].r-ordinata{border-left-color:#1f5fd1}
+#reg tr[data-rid].rsold{opacity:.75}
+#reg tr[data-rid].rsold:hover{opacity:1}
+#reg tr[data-rid]>td{border:0;padding:0;white-space:normal;position:static!important;min-width:0!important;max-width:none!important;background:none!important;box-shadow:none!important;border-right:0!important}
+#reg tr[data-rid]>td:nth-child(n+2):nth-child(-n+9){display:none}
+#reg tr[data-rid]>td:nth-child(1){display:block}
+#reg tr[data-rid]>td:nth-child(1) .btn{width:calc(100% - 44px);text-align:left;font-size:1.02rem;font-weight:800;white-space:normal;vertical-align:middle}
+#reg tr[data-rid]>td:nth-child(1) .grip{padding:6px 8px;font-size:22px;vertical-align:middle}
+#reg tr[data-rid] .msum{display:block;margin:6px 0 0 4px;font-size:.84rem;color:var(--mu);line-height:1.4}
+#reg tr[data-rid]>td:nth-child(10){display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#reg tr[data-rid]>td:nth-child(10) .btn{flex:1 1 auto;min-height:40px}
+@media(min-width:761px){
+#reg tr[data-rid]{display:flex;align-items:center;gap:16px;padding:8px 14px}
+#reg tr[data-rid]>td:nth-child(1){flex:1 1 auto;min-width:0}
+#reg tr[data-rid]>td:nth-child(1) .btn{width:auto;max-width:calc(100% - 52px);font-size:1rem}
+#reg tr[data-rid] .msum{margin:2px 0 0 52px}
+#reg tr[data-rid]>td:nth-child(10){flex:0 0 auto;flex-wrap:nowrap;margin-top:0;justify-content:flex-end}
+#reg tr[data-rid]>td:nth-child(10) .btn{flex:0 0 auto;min-height:34px}
+}`;document.head.appendChild(t)})();
+
+
 </script>
 </body>
 </html>
