@@ -249,6 +249,17 @@ main>section:not(#admin) .bellb,header .bellb,.bellb{border:0!important;box-shad
 #tourOv h3{margin:0 0 6px;font-size:1.05rem}
 #tourOv p{margin:0 0 12px;line-height:1.45}
 #tourOv .tkn{position:static;font-size:.8rem;font-weight:600;color:var(--mu);white-space:nowrap;text-align:center;flex:1}
+
+/* Richieste ricevute: niente contenuto che esce dalla scheda (telefono) */
+#rqList .pan{grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;box-sizing:border-box}
+#rqList .pan ul,#rqList .rqi,#rqList .rqi details,#rqList .rqb{min-width:0;max-width:100%;box-sizing:border-box}
+#rqList .rqi summary{min-width:0;overflow-wrap:anywhere}
+#rqList .rqb .g{display:block;flex:1 1 100%;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+#rqList .rqb select,#rqList .rqb input{max-width:100%;min-width:0}
+#rqList .rqb form.row{flex-wrap:wrap;width:100%;align-items:center}
+#rqList .rqb form.row input[name=r]{flex:1 1 140px}
+#rqList .rqb form.row input[name=pr],#rqList .rqb form.row input[name=dp]{flex:1 1 90px;width:auto!important}
+#rqList .rqb select{flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -436,6 +447,7 @@ main>section:not(#admin) .bellb,header .bellb,.bellb{border:0!important;box-shad
     <div class="row"><label>Quantità<input name="qty" type="number" min="0" step="1" style="width:90px"></label><label>Mese<select name="month" id="eMonth"></select></label></div>
     <div class="row"><label>Prezzo di acquisto €<input name="cost" type="number" step="0.5" min="0"></label><label>Prezzo ideale €<input name="price" type="number" step="0.5" min="0"></label></div>
     <div class="row"><label>Sconto<select name="disc" id="eDisc"></select></label><label>Acquirente<input name="buyer"></label><label>Venduto a €<input name="soldFor" type="number" step="0.5" min="0"></label></div>
+    <label>Link di acquisto (Vinted, eBay…) — facoltativo<input name="buyUrl" inputmode="url" placeholder="https://…"></label>
     <div id="eGal" class="egal"></div><label id="ePhotoL">Aggiungi foto (anche più di una)<input name="photo" type="file" accept="image/*" multiple></label>
     <button class="btn" id="eSave">Salva modifiche</button>
   </form>
@@ -449,6 +461,7 @@ main>section:not(#admin) .bellb,header .bellb,.bellb{border:0!important;box-shad
     <div class="row"><label>Quantità<input name="qty" type="number" min="1" step="1" value="1" style="width:90px"></label><label>Tipo<select name="tipo"><option value="acq">Acquisto per la vendita</option><option value="ordine">Ordine su richiesta</option></select></label></div>
     <div class="row"><label>Prezzo di acquisto €<input name="cost" type="number" step="0.5" min="0"></label><label>Prezzo ideale €<input name="price" type="number" step="0.5" min="0"></label></div>
     <div class="row"><label>Sconto<select name="disc" id="raDisc"></select></label><label>Acquirente<input name="buyer"></label><label>Venduto a €<input name="soldFor" type="number" step="0.5" min="0"></label></div>
+    <label>Link di acquisto (Vinted, eBay…) — facoltativo<input name="buyUrl" inputmode="url" placeholder="https://…"></label>
     <label>Foto<input name="photo" type="file" accept="image/*" multiple aria-label="Aggiungi foto"></label>
     <p id="raErr" role="alert" hidden style="color:#ff8a8a;font-weight:600;margin:8px 0 0"></p>
     <button class="btn">Aggiungi al registro</button>
@@ -468,6 +481,7 @@ main>section:not(#admin) .bellb,header .bellb,.bellb{border:0!important;box-shad
   <div class="row"><div style="flex:1"><h2 id="dTitle"></h2><p class="meta" id="dMeta"></p></div><button class="btn ghost sm" id="dClose" aria-label="Chiudi">Chiudi</button></div>
   <div id="dGal" class="gal"></div>
   <button class="btn ghost" id="dLike" type="button">♡ Mi piace</button>
+  <div id="dBuy"></div>
   <div id="dRes"></div>
   <h3>Commenti</h3><ul id="thread"></ul>
   <h3>Offerte</h3><ul id="bids"></ul>
@@ -555,6 +569,10 @@ const likeId=id=>id+'_'+String(myId).replace(/[^\w-]/g,'_');
 const isLiked=id=>!!myId&&st.likes.some(l=>l.id===likeId(id));
 const likeN=id=>st.likes.filter(l=>l.cardId===id).length;
 function toggleLike(id){if(!db||!myId){note('Per mettere like devi essere collegato con il tuo account.');return}const on=isLiked(id);run(async()=>{if(on)await db.doc('likes/'+likeId(id)).delete();else await db.doc('likes/'+likeId(id)).set({cardId:id,uid:myId,at:Date.now()})})}
+function cleanUrl(v){v=String(v||'').trim();if(!v)return '';if(!/^https:\/\/[^\s]+\.[^\s]+$/i.test(v))throw new Error('Il link di acquisto deve iniziare con https:// (copia l’indirizzo completo dell’inserzione).');return v}
+const buyOk=c=>{const u=c&&c.buyUrl;return !!u&&/^https:\/\//i.test(u)&&c.status==='disponibile'&&!c.sold&&!(c.qty!=null&&+c.qty<=0)};
+const buyName=u=>{let h='';try{h=new URL(u).hostname.replace(/^www\./,'').toLowerCase()}catch(e){}return /vinted\./.test(h)?'Vinted':/ebay\./.test(h)?'eBay':/cardmarket\./.test(h)?'Cardmarket':/subito\./.test(h)?'Subito':/etsy\./.test(h)?'Etsy':''};
+function renderBuy(c){const el=$('#dBuy');if(!el)return;if(!buyOk(c)){el.innerHTML='';return}const n=buyName(c.buyUrl);el.innerHTML=`<p style="margin:8px 0"><a class="btn" href="${esc(c.buyUrl)}" target="_blank" rel="noopener noreferrer">${n?'Acquista su '+n:'Acquista online'} ↗</a></p>`}
 function renderGrid(){
   const pp=[];
   const sdC=c=>c.sold||c.status==='venduta'||(c.qty!=null&&+c.qty<=0);
@@ -734,6 +752,7 @@ const resFor=id=>{const q=resQ(id);let cum=0;return resAct().filter(r=>r.cardId=
 const resN=id=>resFor(id).reduce((a,r)=>a+Math.max(1,Math.floor(+r.qty||1)),0);
 const isRes=id=>resN(id)>=resQ(id);
 function renderResBox(c){
+  renderBuy(c);
   const el=$('#dRes');if(!el)return;
   const sd=c.sold||c.status==='venduta'||(c.qty!=null&&+c.qty<=0);
   if(sd||c.status!=='disponibile'||!myId||admin){el.innerHTML='';return}
@@ -960,7 +979,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.hide){const c=st.cards.find(x=>x.id===t.dataset.hide);if(c)run(()=>db.doc('cards/'+c.id).update({hidden:!c.hidden}).then(()=>noteTemp(c.hidden?'Carta di nuovo in vetrina.':'Carta nascosta dalla vetrina (puoi rimostrarla quando vuoi).')));return}
   if(t.dataset.edit||t.dataset.pub){const c=st.cards.find(x=>x.id===(t.dataset.edit||t.dataset.pub));if(!c)return;const p=st.priv[c.id]||{},f=$('#eForm');
     $('#eGame').innerHTML=opts(G);$('#eStatus').innerHTML=opts(S);$('#eMonth').innerHTML=$('#fMonth').innerHTML;$('#eDisc').innerHTML=[0,5,10,15,20,25,30,40,50,60,70].map(x=>`<option value="${x}">${x?x+'%':'Nessuno'}</option>`).join('');
-    f.dataset.id=c.id;f.name.value=c.name||'';f.game.value=c.game in G?c.game:'altro';f.status.value=c.status||'disponibile';f.qty.value=c.qty==null?1:c.qty;f.month.value=mo(c);f.cost.value=p.cost==null?'':p.cost;f.price.value=c.price||'';f.disc.value=String(+c.disc||0);f.buyer.value=p.buyer||'';f.soldFor.value=p.soldFor==null?'':p.soldFor;f.photo.value='';st.eImgs=gal(c).slice();renderEGal();$('#ePhotoL').hidden=!assets;{const pub=!!t.dataset.pub;$('#eTitle').textContent=pub?'Aggiungi a vetrina':'Modifica carta';$('#eSave').textContent=pub?'Pubblica in vetrina':'Salva modifiche';if(pub)f.status.value='disponibile'}$('#eDlg').showModal();return}
+    f.dataset.id=c.id;f.name.value=c.name||'';f.game.value=c.game in G?c.game:'altro';f.status.value=c.status||'disponibile';f.qty.value=c.qty==null?1:c.qty;f.month.value=mo(c);f.cost.value=p.cost==null?'':p.cost;f.price.value=c.price||'';f.disc.value=String(+c.disc||0);f.buyer.value=p.buyer||'';f.buyUrl.value=c.buyUrl||'';f.soldFor.value=p.soldFor==null?'':p.soldFor;f.photo.value='';st.eImgs=gal(c).slice();renderEGal();$('#ePhotoL').hidden=!assets;{const pub=!!t.dataset.pub;$('#eTitle').textContent=pub?'Aggiungi a vetrina':'Modifica carta';$('#eSave').textContent=pub?'Pubblica in vetrina':'Salva modifiche';if(pub)f.status.value='disponibile'}$('#eDlg').showModal();return}
   if(t.id==='bdGo'){const n=bulkTargets().length;if(!n){noteTemp('Nessuna carta a cui applicare lo sconto.');return}t.textContent=t.dataset.arm?t.textContent:t.textContent;ask(t,()=>{t.textContent=t.dataset.lbl||'Applica sconto';const v=+$('#bdPct').value||0,list=bulkTargets();run(async()=>{for(const c of list)await db.doc('cards/'+c.id).update({disc:v});noteTemp(v?'Sconto del '+v+'% applicato a '+list.length+' carte.':'Sconto tolto da '+list.length+' carte.')})});if(t.dataset.arm)t.textContent='Conferma? ('+n+' carte)';return}
   if(t.dataset.gnav||t.dataset.gi){const c=st.cards.find(x=>x.id===st.open);if(!c)return;const n=gal(c).length;if(t.dataset.gi)st.gi=+t.dataset.gi;else st.gi=(st.gi+(+t.dataset.gnav)+n)%n;renderGal(c);return}
   if(t.dataset.eimg){const p=t.dataset.eimg.split('|'),i=+p[1],a=st.eImgs||[];if(p[0]==='rm')a.splice(i,1);else if(p[0]==='cv'){const x=a.splice(i,1)[0];a.unshift(x)}renderEGal();return}
@@ -1002,7 +1021,7 @@ $('#rqList').addEventListener('submit',e=>{const f=e.target,mk=f.dataset&&f.data
 $('#eClose').onclick=()=>$('#eDlg').close();
 $('#eForm').onsubmit=e=>{e.preventDefault();const f=e.target,d=new FormData(f),id=f.dataset.id,c=st.cards.find(x=>x.id===id);if(!c)return;
   run(async()=>{const old=st.priv[id]||{},num=k=>d.get(k)===''?null:+d.get(k),sf=num('soldFor'),cost=num('cost'),buyer=String(d.get('buyer')||'').trim();
-    const upd={name:String(d.get('name')).trim(),game:d.get('game'),status:d.get('status'),qty:Math.max(0,Math.floor(+d.get('qty')||0)),month:d.get('month')||mo(c),price:+d.get('price')||0,disc:+d.get('disc')||0};
+    const upd={name:String(d.get('name')).trim(),game:d.get('game'),status:d.get('status'),qty:Math.max(0,Math.floor(+d.get('qty')||0)),month:d.get('month')||mo(c),price:+d.get('price')||0,disc:+d.get('disc')||0,buyUrl:cleanUrl(d.get('buyUrl'))};
     const eim=(st.eImgs||[]).slice();if(assets)for(const fl of d.getAll('photo')){if(fl&&fl.size)eim.push((await upl(fl)).url)}upd.imgs=eim;upd.imageUrl=eim[0]||'';
     await db.doc('cards/'+id).update(upd);Object.assign(c,upd);
     const newSale=sf&&!(+old.soldFor);if(c.sold&&(!sf||upd.status!=='venduta')){upd.sold=false;await db.doc('cards/'+id).update({sold:false});c.sold=false}
@@ -1037,7 +1056,7 @@ $('#regAdd').onsubmit=e=>{e.preventDefault();const f=e.target,d=new FormData(f),
   err('');btn.disabled=true;btn.textContent='Salvataggio…';
   (async()=>{try{const t0=Date.now().toString(36),id='c'+t0,qty=Math.max(1,Math.floor(+d.get('qty')||1)),cost=+d.get('cost')||0,sf=+d.get('soldFor')||0,buyer=String(d.get('buyer')||'').trim(),status=d.get('status')||'disponibile',month=st.am==='all'?ym():st.am,imgs=[];let bad=0;
     if(assets)for(const fl of d.getAll('photo')){if(fl&&fl.size){try{imgs.push((await upl(fl)).url)}catch(x){bad++}}}
-    const base={name,game:d.get('game')||'altro',price:+d.get('price')||0,disc:+d.get('disc')||0,imageUrl:imgs[0]||'',imgs,month,src:d.get('tipo')==='ordine'?'ordine':'acq',at:Date.now()};
+    const base={name,game:d.get('game')||'altro',price:+d.get('price')||0,disc:+d.get('disc')||0,imageUrl:imgs[0]||'',imgs,month,src:d.get('tipo')==='ordine'?'ordine':'acq',buyUrl:cleanUrl(d.get('buyUrl')),at:Date.now()};
     const priv={...(cost?{cost}:{}),...(buyer?{buyer}:{})};const sp=(p,o)=>Object.keys(o).length?db.doc('private/'+p).set(o):Promise.resolve();
     {const N=qty;
       for(let k=0;k<N;k++){
