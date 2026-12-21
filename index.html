@@ -260,6 +260,39 @@ main>section:not(#admin) .bellb,header .bellb,.bellb{border:0!important;box-shad
 #rqList .rqb form.row input[name=r]{flex:1 1 140px}
 #rqList .rqb form.row input[name=pr],#rqList .rqb form.row input[name=dp]{flex:1 1 90px;width:auto!important}
 #rqList .rqb select{flex:1 1 100%}
+
+/* Richieste (gestore): elenco compatto + scheda a tutto schermo */
+#rqBar{display:grid;gap:8px;margin:6px 0 10px}
+#rqBar .rqchips{display:flex;gap:6px;flex-wrap:wrap}
+#rqBar .rqchip{border:1px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+#rqBar .rqchip.on{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+#rqBar input{width:100%;box-sizing:border-box}
+#rqList ul.rql{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#rqList ul.rql>li.rqi{border:1px solid var(--ln);border-radius:12px;background:var(--sf)}
+#rqList ul.rql summary{padding:12px;gap:10px;justify-content:space-between;align-items:center}
+#rqList ul.rql summary::before{display:none}
+#rqList .rqs1{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#rqList .rqs1 b{font-size:1rem}
+#rqList .rqs2{font-size:.85rem;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;max-width:100%}
+#rqList .rqst{flex:none;font-size:.78rem;font-weight:800;border-radius:999px;padding:4px 10px}
+#rqList .rqst.n{background:#fde8e0;color:#b8431f}
+#rqList .rqst.w{background:#fff1c9;color:#8a6100}
+#rqList .rqst.d{background:#dff3e6;color:#1f7a46}
+#rqList ul.rql details[open]{position:fixed;inset:0;z-index:60;overflow:auto;overscroll-behavior:contain;background:var(--bg);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#rqList ul.rql details[open]>summary{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--ln);padding-top:calc(12px + env(safe-area-inset-top))}
+#rqList ul.rql details[open]>summary::after{content:"Chiudi ✕";flex:none;font-weight:800;font-size:.9rem;padding:8px 12px;border:1px solid var(--ln);border-radius:999px;background:var(--sf)}
+#rqList ul.rql details[open]>summary .rqst{display:none}
+#rqList ul.rql details[open] .rqs2{white-space:normal}
+#rqList ul.rql details[open] .rqb{display:flex;flex-wrap:wrap;gap:10px;padding:14px 14px 24px;flex:1;align-content:flex-start}
+#rqList .rqb>.g{order:1;font-size:1.02rem}
+#rqList .rqb>select[data-rqst]{order:2;flex:1 1 100%;padding:12px;font-size:1rem}
+#rqList .rqb>input[data-rqprice],#rqList .rqb>input[data-rqdep]{order:3;flex:1 1 42%;width:auto!important;padding:12px;font-size:1rem}
+#rqList .rqb>button[data-rqreg]{order:4;flex:1 1 100%;padding:12px;font-size:1rem}
+#rqList .rqb>button[data-rqdel]{order:9;flex:1 1 100%;padding:10px}
+#rqList .rqb>form[data-rqprop]{order:5}
+#rqList .rqb>.chat{order:6;flex:1 1 100%;max-width:100%}
+#rqList .rqb>form[data-rqrep]{order:7;position:sticky;bottom:0;background:var(--bg);padding:8px 0;margin:0;z-index:2}
+#rqList .rqb form.row input{padding:12px;font-size:1rem}
 </style>
 </head>
 <body>
@@ -676,15 +709,28 @@ const rqChat=(it,who,usr)=>{const m=[];if(it.reply&&!chatOld(it.replyAt||it.at))
 const rqDone=it=>!!(it.deal||it.reg||it.status==='evasa');
 const rqSum=it=>`<b>${esc(String(it.card||it.text||'Richiesta').slice(0,50))}</b> ${rqDone(it)?'<span class="rqok">Conclusa</span>':'<small>· '+esc(RQS[it.status||'nuova']||'')+'</small>'}<small>${+it.deal?' · '+eur(it.deal):''}</small>${it.ug&&!it.reg&&admin?' <b class="ugl">●</b>':''}`;
 const RQS={nuova:'Nuova',lavorazione:'In lavorazione',evasa:'Evasa'};
+const rqSumA=(d,it)=>{const dn=rqDone(it),w=(it.status||'nuova')==='lavorazione';return `<span class="rqs1"><b>${esc(d.name||'Ospite')}${d.nick?' <small>('+esc(d.nick)+')</small>':''}${it.ug&&!it.reg?' <b class="ugl">●</b>':''}</b><span class="rqs2">${esc(String(it.card||it.text||'Richiesta').slice(0,60))} · ${fmt(it.at)}${+it.deal?' · '+eur(it.deal):''}</span></span><span class="rqst ${dn?'d':w?'w':'n'}">${dn?'Conclusa':w?'In lavorazione':'Nuova'}</span>`};
+const rqKind=(d,it)=>rqDone(it)?'done':((it.ug&&!it.reg)||(it.status||'nuova')!=='lavorazione')?'todo':'work';
+const RQF={todo:'Da gestire',work:'In lavorazione',done:'Concluse',all:'Tutte'};
+function rqBar(box){let b=$('#rqBar');if(!b){b=document.createElement('div');b.id='rqBar';b.innerHTML='<div class="rqchips"></div><input id="rqQ" type="search" placeholder="Cerca cliente o carta" autocomplete="off" aria-label="Cerca richieste">';box.before(b);b.querySelector('.rqchips').addEventListener('click',e=>{const t=e.target.closest('[data-rqf]');if(!t)return;st.rqF=t.dataset.rqf;renderReq()});b.querySelector('#rqQ').addEventListener('input',e=>{st.rqQ=e.target.value;renderReq()})}return b}
+const rqLi=(d,it)=>`<li class="rqi${rqDone(it)?' done':''}"><details data-rqd="${esc(d.id)}|${esc(it.id)}"${st.rqOpen&&st.rqOpen.has(d.id+'|'+it.id)?' open':''}><summary>${rqSumA(d,it)}</summary><div class="rqb"><span class="g">${rqBody(it)} <small>${fmt(it.at)}</small>${rqImg(it.img)}${it.reg?'<br><small>✓ Nel registro carte</small>':''}${it.ug&&!it.reg?'<br><b class="ugl">● Nuovo messaggio</b> <button type="button" class="btn ghost sm" data-rqread="'+esc(d.id)+'|'+esc(it.id)+'">Letto</button>':''}${it.deal?'<br><b>✓ Prezzo concordato: '+eur(it.deal)+'</b>':''}${rpImg(it)}</span>${rqChat(it,d.nick||d.name||'Cliente')}<select data-rqst="${esc(d.id)}|${esc(it.id)}" aria-label="Stato">${Object.entries(RQS).map(([k,v])=>`<option value="${k}"${(it.status||'nuova')===k?' selected':''}>${v}</option>`).join('')}</select>${it.reg?'':`<input type="number" step="0.5" min="0" inputmode="decimal" placeholder="Prezzo €" ${it.deal?`value="${+it.deal}" `:''}data-rqprice="${esc(d.id)}|${esc(it.id)}" aria-label="Prezzo ideale in euro" style="width:96px"><input type="number" step="0.5" min="0" inputmode="decimal" placeholder="Acconto €" ${+it.dep?`value="${+it.dep}" `:''}data-rqdep="${esc(d.id)}|${esc(it.id)}" aria-label="Acconto richiesto in euro" style="width:110px"><button class="btn sm" data-rqreg="${esc(d.id)}|${esc(it.id)}">Aggiungi al registro</button>`}<button class="btn ghost sm" data-rqdel="${esc(d.id)}|${esc(it.id)}">Elimina</button><form novalidate data-rqrep="${esc(d.id)}|${esc(it.id)}" class="row"><input name="r" placeholder="Rispondi" maxlength="300" aria-label="Risposta" autocomplete="off"><input name="p" type="file" accept="image/*" aria-label="Allega foto" style="max-width:150px"><button class="btn sm">Invia</button></form>${it.reg||it.deal?'':`<form novalidate data-rqprop="${esc(d.id)}|${esc(it.id)}" class="row"><input name="pr" type="number" step="0.5" min="0.01" inputmode="decimal" placeholder="Prezzo €" required aria-label="Prezzo da proporre" style="width:96px"><input name="dp" type="number" step="0.5" min="0" inputmode="decimal" placeholder="Acconto € (facoltativo)" aria-label="Acconto richiesto" style="width:150px"><button class="btn ghost sm">Fai il tuo prezzo</button></form>`}</div></details></li>`;
 function renderReq(){
   const box=$('#rqList');if(!box)return;
   if(admin){
     $('#rqH').textContent='Richieste ricevute';
     {const ex=[];(st.reqAll||[]).forEach(d=>(d.items||[]).forEach(it=>{if(phExp(it))ex.push(1)}));let cb=$('#rqClean');if(!cb){cb=document.createElement('p');cb.id='rqClean';cb.className='ship';$('#rqH').after(cb)}cb.hidden=!ex.length;cb.innerHTML=ex.length?`📷 ${ex.length} ${ex.length===1?'foto è scaduta':'foto sono scadute'} (più di ${PH_DAYS} giorni): non si vedono più agli altri. <button class="btn sm" id="rqCleanGo" type="button">Elimina definitivamente</button>`:''}
-    const docs=(st.reqAll||[]).filter(d=>(d.items||[]).length),pv={};box.querySelectorAll('[data-rqprice]').forEach(i=>{if(i.value!=='')pv[i.dataset.rqprice]=i.value});
-    box.innerHTML=docs.length?docs.map(d=>`<div class="pan"><b>${esc(d.name||'Ospite')}</b>${d.nick?` <small>(nickname: ${esc(d.nick)})</small>`:''}<ul>${(d.items||[]).map(it=>`<li class="rqi${rqDone(it)?' done':''}"><details data-rqd="${esc(d.id)}|${esc(it.id)}"${st.rqOpen&&st.rqOpen.has(d.id+'|'+it.id)?' open':''}><summary>${rqSum(it)}</summary><div class="rqb"><span class="g">${rqBody(it)} <small>${fmt(it.at)}</small>${rqImg(it.img)}${it.reg?'<br><small>✓ Nel registro carte</small>':''}${it.ug&&!it.reg?'<br><b class="ugl">● Nuovo messaggio</b> <button type="button" class="btn ghost sm" data-rqread="'+esc(d.id)+'|'+esc(it.id)+'">Letto</button>':''}${rqChat(it,d.nick||d.name||'Cliente')}${it.deal?'<br><b>✓ Prezzo concordato: '+eur(it.deal)+'</b>':''}${rpImg(it)}</span><select data-rqst="${esc(d.id)}|${esc(it.id)}" aria-label="Stato">${Object.entries(RQS).map(([k,v])=>`<option value="${k}"${(it.status||'nuova')===k?' selected':''}>${v}</option>`).join('')}</select>${it.reg?'':`<input type="number" step="0.5" min="0" inputmode="decimal" placeholder="Prezzo €" ${it.deal?`value="${+it.deal}" `:''}data-rqprice="${esc(d.id)}|${esc(it.id)}" aria-label="Prezzo ideale in euro" style="width:96px"><input type="number" step="0.5" min="0" inputmode="decimal" placeholder="Acconto €" ${+it.dep?`value="${+it.dep}" `:''}data-rqdep="${esc(d.id)}|${esc(it.id)}" aria-label="Acconto richiesto in euro" style="width:110px"><button class="btn sm" data-rqreg="${esc(d.id)}|${esc(it.id)}">Aggiungi al registro</button>`}<button class="btn ghost sm" data-rqdel="${esc(d.id)}|${esc(it.id)}">Elimina</button><form novalidate data-rqrep="${esc(d.id)}|${esc(it.id)}" class="row"><input name="r" placeholder="Rispondi" maxlength="300" aria-label="Risposta" autocomplete="off"><input name="p" type="file" accept="image/*" aria-label="Allega foto" style="max-width:150px"><button class="btn sm">Invia</button></form>${it.reg||it.deal?'':`<form novalidate data-rqprop="${esc(d.id)}|${esc(it.id)}" class="row"><input name="pr" type="number" step="0.5" min="0.01" inputmode="decimal" placeholder="Prezzo €" required aria-label="Prezzo da proporre" style="width:96px"><input name="dp" type="number" step="0.5" min="0" inputmode="decimal" placeholder="Acconto € (facoltativo)" aria-label="Acconto richiesto" style="width:150px"><button class="btn ghost sm">Fai il tuo prezzo</button></form>`}</div></details></li>`).join('')}</ul></div>`).join(''):'<small>Nessuna richiesta.</small>';
-    box.querySelectorAll('[data-rqprice]').forEach(i=>{if(pv[i.dataset.rqprice]!=null)i.value=pv[i.dataset.rqprice]});
+    {const bar=rqBar(box);bar.hidden=false;const F=st.rqF||'todo',Q=nz(st.rqQ||''),all=[];(st.reqAll||[]).forEach(d=>(d.items||[]).forEach(it=>all.push({d,it})));
+      const cnt={todo:0,work:0,done:0,all:all.length};all.forEach(x=>cnt[rqKind(x.d,x.it)]++);
+      bar.querySelector('.rqchips').innerHTML=Object.entries(RQF).map(([k,v])=>`<button type="button" class="rqchip${F===k?' on':''}" data-rqf="${k}">${v} ${cnt[k]}</button>`).join('');
+      const sv={};box.querySelectorAll('form[data-rqrep] input[name=r]').forEach(i=>{if(i.value)sv[i.form.dataset.rqrep]=i.value});const od=box.querySelector('details[open]'),sc=od?od.scrollTop:0,ok=od&&od.dataset.rqd;
+      const pv={};box.querySelectorAll('[data-rqprice]').forEach(i=>{if(i.value!=='')pv[i.dataset.rqprice]=i.value});
+      const list=all.filter(x=>(F==='all'||rqKind(x.d,x.it)===F)&&(!Q||nz([x.d.name,x.d.nick,x.it.card,x.it.text].join(' ')).includes(Q))).sort((a,b)=>((b.it.ug&&!b.it.reg)-(a.it.ug&&!a.it.reg))||((b.it.at||0)-(a.it.at||0)));
+      box.innerHTML=list.length?'<ul class="rql">'+list.map(x=>rqLi(x.d,x.it)).join('')+'</ul>':'<small>'+(all.length?'Nessuna richiesta in questa categoria.':'Nessuna richiesta.')+'</small>';
+      box.querySelectorAll('[data-rqprice]').forEach(i=>{if(pv[i.dataset.rqprice]!=null)i.value=pv[i.dataset.rqprice]});
+      box.querySelectorAll('form[data-rqrep]').forEach(f=>{const v=sv[f.dataset.rqrep];if(v)f.r.value=v});
+      if(ok){const n=[...box.querySelectorAll('details[open]')].find(x=>x.dataset.rqd===ok);if(n)n.scrollTop=sc}}
   }else{
+    {const rb=$('#rqBar');if(rb)rb.hidden=true}
     $('#rqH').textContent='Le tue richieste';
     const d=st.reqMine,its=(d&&d.items)||[];
     box.innerHTML=its.length?`<ul>${its.slice().reverse().map(it=>`<li class="rqi${rqDone(it)?' done':''}"><details data-rqd="${esc(it.id)}"${st.rqOpen&&st.rqOpen.has(it.id)?' open':''}><summary>${rqSum(it)}</summary><div class="rqb"><span class="g">${rqBody(it)} <small>${fmt(it.at)} · ${esc(RQS[it.status||'nuova']||'')}</small>${rqImg(it.img)}${rqChat(it,'Tu',true)}${it.deal?'<br><b>✓ Hai accettato il prezzo di '+eur(it.deal)+'</b>':''}${rpImg(it)}${(it.reply||(it.thread||[]).length)?`${(it.deal||it.reg||it.status==='evasa')?`<button type="button" class="btn ghost sm" data-rqchatdel="${esc(it.id)}">Elimina chat</button>`:''}<form novalidate data-rqme="${esc(it.id)}" class="row chatf"><input name="m" placeholder="Scrivi una risposta" maxlength="300" aria-label="Scrivi una risposta" autocomplete="off" required><button class="btn sm">Invia</button></form>`:''}</span></div></details></li>`).join('')}</ul>`:'<small>Non hai ancora inviato richieste.</small>';
@@ -1119,7 +1165,7 @@ $('#games').addEventListener('submit',e=>{
   document.addEventListener('change',e=>{if(e.target.id==='gSel'||e.target.id==='fSel')allow(1500)},true);
   document.addEventListener('input',e=>{if(e.target.id==='vSearch')allow(1200)},true);
   const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.08,rootMargin:'0px 0px -6% 0px'});
-  const SEL='main>section:not(#admin) .grid>*,main>section:not(#admin) .pan,main>section:not(#admin)>h2,#rqList>*,#auctions>*,#challenges>*';
+  const SEL='main>section:not(#admin) .grid>*,main>section:not(#admin) .pan,main>section:not(#admin)>h2,#auctions>*,#challenges>*';
   let q=0;
   const scan=()=>{q=0;document.querySelectorAll(SEL).forEach(el=>{if(el.dataset.rv)return;el.dataset.rv='1';if(!on){return}el.classList.add('rv');const i=[...(el.parentElement?el.parentElement.children:[])].indexOf(el);el.style.setProperty('--d',(Math.min(i,8)%4*80)+'ms');io.observe(el)})};
   new MutationObserver(()=>{if(!q)q=requestAnimationFrame(scan)}).observe(document.querySelector('main'),{childList:true,subtree:true});
